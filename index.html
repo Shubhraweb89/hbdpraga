@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birthday Surprise 🎂</title>
+
+  <!-- ============================================================
+       🎨 FONTS
+  ============================================================ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       🌸 CSS VARIABLES  — edit colours here
+    ============================================================ */
+    :root {
+      --rose:        #f472b6;
+      --rose-light:  #fce7f3;
+      --purple:      #a855f7;
+      --lavender:    #ede9fe;
+      --gold:        #f9a825;
+      --white:       #ffffff;
+      --text-dark:   #3b1f4e;
+      --text-mid:    #7c4f8e;
+      --glass-bg:    rgba(255,255,255,0.18);
+      --glass-bdr:   rgba(255,255,255,0.35);
+      --shadow:      0 8px 32px rgba(168,85,247,0.18);
+      --transition:  0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       🔄 RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 40%, #e8eaf6 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--text-dark);
+    }
+
+    /* ============================================================
+       🌐 GLOBAL ANIMATED MESH BACKGROUND
+    ============================================================ */
+    .mesh-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(244,114,182,0.25) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 10%, rgba(168,85,247,0.20) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(249,168,37,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse at 10% 80%, rgba(244,114,182,0.18) 0%, transparent 50%);
+      animation: meshDrift 12s ease-in-out infinite alternate;
+    }
+    @keyframes meshDrift {
+      0%  { filter: hue-rotate(0deg); }
+      100%{ filter: hue-rotate(25deg); }
+    }
+
+    /* ============================================================
+       ⏳ COUNTDOWN PAGE
+    ============================================================ */
+    #countdown-page {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 2rem;
+      transition: opacity 1s ease, transform 1s ease;
+    }
+    #countdown-page.hide {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .countdown-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(20px) saturate(1.5);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      border-radius: 2rem;
+      padding: 3.5rem 3rem;
+      box-shadow: var(--shadow);
+      max-width: 700px; width: 100%;
+      animation: floatCard 4s ease-in-out infinite;
+    }
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    .countdown-card .pre-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.2rem, 3vw, 1.6rem);
+      color: var(--rose);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.03em;
+    }
+    .countdown-card h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      color: var(--text-dark);
+      line-height: 1.2;
+      margin-bottom: 0.4rem;
+    }
+    .countdown-card .subtitle {
+      font-size: 1rem;
+      color: var(--text-mid);
+      margin-bottom: 2.5rem;
+      font-weight: 300;
+    }
+
+    /* Timer digits */
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .timer-block {
+      background: rgba(255,255,255,0.6);
+      border-radius: 1.2rem;
+      padding: 1rem 0.5rem;
+      box-shadow: 0 4px 16px rgba(168,85,247,0.12);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+    .timer-block .digit {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 7vw, 3.8rem);
+      font-weight: 700;
+      color: var(--purple);
+      line-height: 1;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .timer-block .digit.bump {
+      animation: digitBump 0.3s ease;
+    }
+    @keyframes digitBump {
+      0%  { transform: scale(1.25); color: var(--rose); }
+      100%{ transform: scale(1); }
+    }
+    .timer-block .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-mid);
+      margin-top: 0.3rem;
+    }
+
+    .countdown-note {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.1rem;
+      color: var(--rose);
+    }
+
+    /* ============================================================
+       🎉 BIRTHDAY PAGE
+    ============================================================ */
+    #birthday-page {
+      position: relative; z-index: 5;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 1rem 4rem;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 1.2s ease, transform 1.2s ease;
+    }
+    #birthday-page.show {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* --- Hero Section --- */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; width: 100%;
+      padding: 2rem 1rem;
+    }
+    .hero-badge {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      color: var(--rose);
+      background: rgba(255,255,255,0.5);
+      border: 1px solid var(--glass-bdr);
+      padding: 0.4rem 1.2rem;
+      border-radius: 999px;
+      margin-bottom: 1.5rem;
+      animation: fadeSlideUp 1s ease 0.3s both;
+      backdrop-filter: blur(8px);
+    }
+
+    /* ====================================
+       ✏️ EDIT NAME BELOW
+    ==================================== */
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 10vw, 6.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text-dark);
+      animation: fadeSlideUp 1s ease 0.6s both;
+      position: relative;
+    }
+    .hero h1 .name {
+      color: var(--purple);
+      font-style: italic;
+      position: relative;
+      display: inline-block;
+    }
+    .hero h1 .name::after {
+      content: '';
+      position: absolute; left: 0; bottom: -4px; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--rose), var(--purple));
+      border-radius: 2px;
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: underlineGrow 1s ease 1.5s forwards;
+    }
+    @keyframes underlineGrow { to { transform: scaleX(1); } }
+
+    .hero .emoji-row {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      margin: 1.2rem 0;
+      animation: fadeSlideUp 1s ease 0.9s both;
+    }
+    .hero .tagline {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.2rem, 3.5vw, 1.8rem);
+      color: var(--text-mid);
+      max-width: 520px;
+      animation: fadeSlideUp 1s ease 1.1s both;
+    }
+    .scroll-hint {
+      margin-top: 2.5rem;
+      animation: fadeSlideUp 1s ease 1.4s both, bounceY 2s ease 2.4s infinite;
+      color: var(--rose); font-size: 1.8rem;
+    }
+    @keyframes bounceY {
+      0%,100%{ transform: translateY(0); }
+      50%    { transform: translateY(8px); }
+    }
+
+    /* --- Sections shared styles --- */
+    .section {
+      width: 100%; max-width: 860px;
+      margin: 3rem auto;
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 1.8rem;
+      padding: 2.5rem 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .section-label {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1rem;
+      color: var(--rose);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      color: var(--text-dark);
+      margin-bottom: 1.5rem;
+    }
+
+    /* --- Message / Typing Section --- */
+    #typed-message {
+      font-size: clamp(1rem, 2.5vw, 1.18rem);
+      line-height: 1.9;
+      color: var(--text-mid);
+      font-weight: 300;
+      min-height: 8em;
+      white-space: pre-wrap;
+    }
+    .cursor {
+      display: inline-block;
+      width: 2px; height: 1.1em;
+      background: var(--rose);
+      vertical-align: text-bottom;
+      animation: blinkCursor 0.7s step-end infinite;
+    }
+    @keyframes blinkCursor { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    /* --- Photo Gallery Slideshow --- */
+    .slideshow-wrapper {
+      position: relative;
+      border-radius: 1.4rem;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      background: rgba(255,255,255,0.4);
+      box-shadow: 0 12px 40px rgba(168,85,247,0.2);
+    }
+    .slide {
+      position: absolute; inset: 0;
+      opacity: 0; transition: opacity 0.9s ease;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .slide.active { opacity: 1; }
+    .slide img {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    .slide-caption {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(59,31,78,0.75));
+      color: #fff;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      padding: 1.5rem 1.2rem 0.8rem;
+      text-align: center;
+    }
+
+    .slide-controls {
+      display: flex; justify-content: center; align-items: center; gap: 1rem;
+      margin-top: 1rem;
+    }
+    .slide-btn {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(10px);
+      border-radius: 50%;
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.1rem;
+      color: var(--purple); transition: all 0.3s ease;
+    }
+    .slide-btn:hover { background: var(--purple); color: #fff; transform: scale(1.1); }
+
+    .slide-dots { display: flex; gap: 0.5rem; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(168,85,247,0.3); cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .dot.active { background: var(--purple); transform: scale(1.4); }
+
+    /* --- Music Player --- */
+    .music-bar {
+      display: flex; align-items: center; gap: 1rem;
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: 999px;
+      padding: 0.7rem 1.4rem;
+      box-shadow: 0 4px 16px rgba(168,85,247,0.1);
+    }
+    .music-icon { font-size: 1.4rem; animation: spin 3s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .music-info { flex: 1; }
+    .music-info .track-name {
+      font-weight: 600; font-size: 0.9rem; color: var(--text-dark);
+    }
+    .music-info .track-sub {
+      font-size: 0.75rem; color: var(--text-mid);
+    }
+    .music-toggle {
+      background: linear-gradient(135deg, var(--rose), var(--purple));
+      border: none; border-radius: 50%;
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1rem; color: #fff;
+      transition: transform 0.2s ease;
+    }
+    .music-toggle:hover { transform: scale(1.1); }
+
+    /* music waveform visual */
+    .waveform { display: flex; align-items: center; gap: 3px; height: 24px; }
+    .wave-bar {
+      width: 3px; border-radius: 2px;
+      background: linear-gradient(180deg, var(--rose), var(--purple));
+      animation: wave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1){ height:10px; animation-delay:0s; }
+    .wave-bar:nth-child(2){ height:18px; animation-delay:0.1s; }
+    .wave-bar:nth-child(3){ height:24px; animation-delay:0.2s; }
+    .wave-bar:nth-child(4){ height:16px; animation-delay:0.3s; }
+    .wave-bar:nth-child(5){ height:10px; animation-delay:0.4s; }
+    @keyframes wave {
+      0%,100%{ transform: scaleY(0.5); }
+      50%     { transform: scaleY(1); }
+    }
+    .waveform.paused .wave-bar { animation-play-state: paused; }
+
+    /* --- Replay Button --- */
+    .replay-btn {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: linear-gradient(135deg, var(--rose), var(--purple));
+      color: #fff; border: none; border-radius: 999px;
+      padding: 0.85rem 2rem; font-size: 1rem; cursor: pointer;
+      font-family: 'Lato', sans-serif; font-weight: 600;
+      box-shadow: 0 6px 24px rgba(168,85,247,0.35);
+      transition: all 0.3s ease;
+      margin-top: 2rem;
+    }
+    .replay-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(168,85,247,0.5);
+    }
+
+    /* ============================================================
+       🎊 CONFETTI CANVAS
+    ============================================================ */
+    #confetti-canvas {
+      position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    }
+
+    /* ============================================================
+       💜 FLOATING HEARTS
+    ============================================================ */
+    #floaters { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .floater {
+      position: absolute; bottom: -80px;
+      font-size: clamp(1rem, 3vw, 2.2rem);
+      opacity: 0;
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+    @keyframes floatUp {
+      0%  { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.8; }
+      80% { opacity: 0.6; }
+      100%{ transform: translateY(-110vh) rotate(360deg) scale(0.5); opacity: 0; }
+    }
+
+    /* ============================================================
+       🎠 UTILITY ANIMATIONS
+    ============================================================ */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       📱 RESPONSIVE
+    ============================================================ */
+    @media (max-width: 520px) {
+      .timer-grid { gap: 0.6rem; }
+      .timer-block { padding: 0.8rem 0.4rem; border-radius: 0.9rem; }
+      .countdown-card { padding: 2.2rem 1.2rem; border-radius: 1.4rem; }
+      .glass-card { padding: 1.6rem 1.1rem; border-radius: 1.3rem; }
+      .music-bar { flex-wrap: wrap; border-radius: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Mesh Background -->
+  <div class="mesh-bg"></div>
+
+  <!-- Floating Hearts / Balloons Container -->
+  <div id="floaters"></div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ════════════════════════════════════════════════════════
+       ⏳ COUNTDOWN PAGE
+  ════════════════════════════════════════════════════════ -->
+  <div id="countdown-page">
+    <div class="countdown-card">
+      <p class="pre-title">✨ Something special is coming…</p>
+      <!-- ✏️ EDIT: Change the heading below -->
+      <h1>A Little Surprise Is<br/>Almost Here 🎁</h1>
+      <p class="subtitle">Hold on tight — the countdown has begun</p>
+
+      <div class="timer-grid">
+        <div class="timer-block">
+          <span class="digit" id="cd-days">00</span>
+          <span class="label">Days</span>
+        </div>
+        <div class="timer-block">
+          <span class="digit" id="cd-hours">00</span>
+          <span class="label">Hours</span>
+        </div>
+        <div class="timer-block">
+          <span class="digit" id="cd-mins">00</span>
+          <span class="label">Minutes</span>
+        </div>
+        <div class="timer-block">
+          <span class="digit" id="cd-secs">00</span>
+          <span class="label">Seconds</span>
+        </div>
+      </div>
+      <p class="countdown-note">💌 A birthday surprise awaits you…</p>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════
+       🎉 BIRTHDAY PAGE
+  ════════════════════════════════════════════════════════ -->
+  <div id="birthday-page">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badge">🎂 Today is your day!</div>
+      <!-- ✏️ EDIT: Replace "[Name]" with the person's name -->
+      <h1>Happy Birthday,<br/><span class="প্রিয়">প্রিয় !</span></h1>
+      <div class="emoji-row">🎉 🌸 💜 ✨ 🎈</div>
+      <!-- ✏️ EDIT: Tagline below the name -->
+      <p class="tagline">May your day be as magical as you are 💫</p>
+      <div class="scroll-hint">↓</div>
+    </section>
+
+    <!-- MESSAGE SECTION -->
+    <div class="section glass-card" id="msg-section">
+      <span class="section-label">✍️ A little note</span>
+      <h2 class="section-title">আমার জীবনের শ্রেষ্ঠ উপহার হওয়ার জন্য ধন্যবাদ। অনেক ভালোবাসি তোমায়। শুভ জন্মদিন সোনা!</h2>
+      <!-- ✏️ EDIT: The full message typed out (supports \n for line breaks) -->
+      <p id="typed-message"></p>
+    </div>
+
+    <!-- PHOTO GALLERY -->
+    <div class="section" id="gallery-section">
+      <div class="glass-card">
+        <span class="section-label">📸 Memories</span>
+        <h2 class="section-title">Some moments</h2>
+
+        <div class="slideshow-wrapper" id="slideshow">
+          <!-- ✏️ EDIT: Replace src with real image paths. Add/remove .slide divs as needed -->
+          <div class="slide active">
+            <img src="hpd/IMG-20260203-WA0006.jpg" alt="Memory 1" />
+            <div class="slide-caption">এই হাসির মায়ায় আমি সারাজীবন বন্দি থাকতে চাই।</div>
+          </div>
+          <div class="slide">
+            <img src="hpd/IMG_20260130_201159.jpg" alt="Memory 2" />
+            <div class="slide-caption"> </div>
+          </div>
+          <div class="slide">
+            <img src="hpd/IMG_20260129_193842.jpg" alt="Memory 3" />
+            <div class="slide-caption"> </div>
+          </div>
+          <div class="slide">
+            <img src="hpd/IMG-20260303-WA0014.jpg" alt="Memory 4" />
+            <div class="slide-caption"> </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="slide-controls">
+          <button class="slide-btn" id="prev-btn" aria-label="Previous">‹</button>
+          <div class="slide-dots" id="slide-dots"></div>
+          <button class="slide-btn" id="next-btn" aria-label="Next">›</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MUSIC PLAYER -->
+    <div class="section glass-card" id="music-section">
+      <span class="section-label">🎵 Birthday tune</span>
+      <h2 class="section-title">Play our song</h2>
+
+      <!-- ✏️ EDIT: Replace 'birthday.mp3' with your actual MP3 file path -->
+      <audio id="bg-music" loop>
+        <source src="hpd/birthday.mp3" type="audio/mpeg" />
+      </audio>
+
+      <div class="music-bar">
+        <span class="music-icon">🎵</span>
+        <div class="music-info">
+          <!-- ✏️ EDIT: Song name and artist -->
+          <div class="track-name">Happy Birthday Song</div>
+          <div class="track-sub">For the most wonderful person 💜</div>
+        </div>
+        <div class="waveform" id="waveform">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+        <button class="music-toggle" id="music-btn" aria-label="Play/Pause music">▶</button>
+      </div>
+    </div>
+
+    <!-- REPLAY BUTTON -->
+    <button class="replay-btn" id="replay-btn">
+      🔄 Replay the Surprise
+    </button>
+
+  </div><!-- /#birthday-page -->
+
+
+  <script>
+    /* ============================================================
+       ✏️ ======== MAIN CONFIGURATION — EDIT HERE =========== ✏️
+    ============================================================ */
+
+    // 🗓️ TARGET DATE & TIME — format: 'YYYY-MM-DDTHH:MM:SS'
+    // Change to the actual birthday date/time
+    const COUNTDOWN_TARGET = '2025-12-25T00:00:00';
+
+    // 💌 BIRTHDAY MESSAGE — \n adds a new line
+    const BIRTHDAY_MESSAGE =
+      `Dear [প্রিয়],\n\n` +
+      `On this special day, I want you to know how incredibly grateful I am to have you in my life. ` +
+      `You bring so much light, laughter, and love to everything around you — and the world is truly ` +
+      `a more beautiful place because of you.\n\n` +
+      `May this year bring you everything your heart has ever wished for — happiness, adventures, ` +
+      `good health, and all the love you so generously give to others. You deserve every wonderful ` +
+      `thing life has to offer.\n\n` +
+      `Happy Birthday, darling. Here's to you! 🥂\n\nWith all my love ❤️`;
+
+    /* ============================================================
+       ⏳ COUNTDOWN LOGIC
+    ============================================================ */
+    const cdPage    = document.getElementById('countdown-page');
+    const bdPage    = document.getElementById('birthday-page');
+    const elDays    = document.getElementById('cd-days');
+    const elHours   = document.getElementById('cd-hours');
+    const elMins    = document.getElementById('cd-mins');
+    const elSecs    = document.getElementById('cd-secs');
+
+    let birthdayLaunched = false;
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function bumpDigit(el, val) {
+      const str = pad(val);
+      if (el.textContent !== str) {
+        el.textContent = str;
+        el.classList.remove('bump');
+        void el.offsetWidth; // reflow
+        el.classList.add('bump');
+      }
+    }
+
+    function updateCountdown() {
+      const now   = new Date().getTime();
+      const target= new Date(COUNTDOWN_TARGET).getTime();
+      const diff  = target - now;
+
+      if (diff <= 0) {
+        // Show zeros then launch surprise
+        [elDays, elHours, elMins, elSecs].forEach(el => { el.textContent = '00'; });
+        if (!birthdayLaunched) { birthdayLaunched = true; launchBirthday(); }
+        return;
+      }
+
+      const days  = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins  = Math.floor((diff % 3600000)  / 60000);
+      const secs  = Math.floor((diff % 60000)    / 1000);
+
+      bumpDigit(elDays,  days);
+      bumpDigit(elHours, hours);
+      bumpDigit(elMins,  mins);
+      bumpDigit(elSecs,  secs);
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    /* ============================================================
+       🎉 LAUNCH BIRTHDAY SURPRISE
+    ============================================================ */
+    function launchBirthday() {
+      // 1. Hide countdown with animation
+      cdPage.classList.add('hide');
+
+      setTimeout(() => {
+        cdPage.style.display = 'none';
+
+        // 2. Show birthday page
+        bdPage.style.display = 'flex';
+        requestAnimationFrame(() => {
+          bdPage.classList.add('show');
+        });
+
+        // 3. Start effects
+        startConfetti();
+        startFloaters();
+        initSlideshow();
+        initScrollReveal();
+
+        // 4. Try auto-play music (may be blocked by browser)
+        const music = document.getElementById('bg-music');
+        music.play().catch(() => {
+          // silently fail if autoplay blocked — user can press play
+        });
+        updateMusicUI();
+
+        // 5. Start typing message after 1.5s
+        setTimeout(() => startTyping(), 1500);
+
+      }, 1000);
+    }
+
+    /* ============================================================
+       ✍️ TYPING ANIMATION
+    ============================================================ */
+    function startTyping() {
+      const el = document.getElementById('typed-message');
+      el.innerHTML = '';
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      el.appendChild(cursor);
+
+      let i = 0;
+      const chars = BIRTHDAY_MESSAGE.split('');
+
+      function typeNext() {
+        if (i < chars.length) {
+          const ch = chars[i++];
+          el.insertBefore(document.createTextNode(ch), cursor);
+          const delay = ch === '\n' ? 180 : (Math.random() * 40 + 25);
+          setTimeout(typeNext, delay);
+        } else {
+          // Remove cursor when done (or keep it blinking — personal preference)
+          setTimeout(() => cursor.remove(), 3000);
+        }
+      }
+      typeNext();
+    }
+
+    /* ============================================================
+       🖼️ SLIDESHOW
+    ============================================================ */
+    function initSlideshow() {
+      const slides = document.querySelectorAll('.slide');
+      const dotsContainer = document.getElementById('slide-dots');
+      let current = 0;
+      let timer;
+
+      // Build dots
+      slides.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === 0 ? ' active' : '');
+        d.addEventListener('click', () => goTo(i));
+        dotsContainer.appendChild(d);
+      });
+
+      function goTo(idx) {
+        slides[current].classList.remove('active');
+        dotsContainer.children[current].classList.remove('active');
+        current = (idx + slides.length) % slides.length;
+        slides[current].classList.add('active');
+        dotsContainer.children[current].classList.add('active');
+        resetTimer();
+      }
+
+      function resetTimer() {
+        clearInterval(timer);
+        timer = setInterval(() => goTo(current + 1), 4000);
+      }
+
+      document.getElementById('prev-btn').addEventListener('click', () => goTo(current - 1));
+      document.getElementById('next-btn').addEventListener('click', () => goTo(current + 1));
+
+      resetTimer();
+    }
+
+    /* ============================================================
+       🎵 MUSIC CONTROLS
+    ============================================================ */
+    const music     = document.getElementById('bg-music');
+    const musicBtn  = document.getElementById('music-btn');
+    const waveform  = document.getElementById('waveform');
+
+    function updateMusicUI() {
+      musicBtn.textContent = music.paused ? '▶' : '⏸';
+      waveform.classList.toggle('paused', music.paused);
+    }
+
+    musicBtn.addEventListener('click', () => {
+      if (music.paused) music.play(); else music.pause();
+      updateMusicUI();
+    });
+    music.addEventListener('play',  updateMusicUI);
+    music.addEventListener('pause', updateMusicUI);
+
+    /* ============================================================
+       🔄 REPLAY BUTTON
+    ============================================================ */
+    document.getElementById('replay-btn').addEventListener('click', () => {
+      // Reset everything
+      music.pause(); music.currentTime = 0;
+
+      bdPage.classList.remove('show');
+      bdPage.style.display = 'none';
+      document.getElementById('typed-message').innerHTML = '';
+
+      // Reset scroll-reveal sections
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+
+      // Re-show countdown
+      cdPage.style.display = 'flex';
+      cdPage.classList.remove('hide');
+      cdPage.style.opacity = '1';
+
+      // Stop confetti & floaters
+      stopConfetti();
+      clearFloaters();
+
+      birthdayLaunched = false;
+    });
+
+    /* ============================================================
+       👁️ SCROLL REVEAL
+    ============================================================ */
+    function initScrollReveal() {
+      const sections = document.querySelectorAll('.section');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            observer.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.15 });
+
+      sections.forEach(s => observer.observe(s));
+    }
+
+    /* ============================================================
+       🎊 CONFETTI
+    ============================================================ */
+    const canvas  = document.getElementById('confetti-canvas');
+    const ctx     = canvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRAF;
+    let confettiRunning = false;
+
+    const COLORS = ['#f472b6','#a855f7','#f9a825','#34d399','#60a5fa','#fb7185'];
+
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function createParticle() {
+      return {
+        x: Math.random() * canvas.width,
+        y: -10,
+        size: Math.random() * 8 + 4,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        vx: (Math.random() - 0.5) * 3,
+        vy: Math.random() * 3 + 2,
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 6,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle',
+        alpha: 1,
+      };
+    }
+
+    function drawParticle(p) {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation * Math.PI / 180);
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.5);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Spawn new particles
+      if (confettiRunning && Math.random() < 0.35) {
+        confettiParticles.push(createParticle());
+      }
+
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0.02);
+
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        // Fade out near bottom
+        if (p.y > canvas.height * 0.7) p.alpha -= 0.02;
+        drawParticle(p);
+      });
+
+      confettiRAF = requestAnimationFrame(animateConfetti);
+    }
+
+    function startConfetti() {
+      confettiRunning = true;
+      animateConfetti();
+      // Stop spawning new ones after 6s, let existing ones fall
+      setTimeout(() => { confettiRunning = false; }, 6000);
+    }
+
+    function stopConfetti() {
+      confettiRunning = false;
+      cancelAnimationFrame(confettiRAF);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confettiParticles = [];
+    }
+
+    /* ============================================================
+       💜 FLOATING HEARTS & BALLOONS
+    ============================================================ */
+    const floatersEl = document.getElementById('floaters');
+    const EMOJIS = ['❤️','💜','💕','🎈','🎉','✨','💫','🌸','💝','🥳'];
+    let floaterTimers = [];
+
+    function spawnFloater() {
+      const el = document.createElement('div');
+      el.className = 'floater';
+      el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      const dur = Math.random() * 6 + 7;
+      el.style.animationDuration = dur + 's';
+      el.style.animationDelay = Math.random() * 2 + 's';
+      floatersEl.appendChild(el);
+      setTimeout(() => el.remove(), (dur + 2) * 1000);
+    }
+
+    function startFloaters() {
+      for (let i = 0; i < 10; i++) spawnFloater(); // initial burst
+      const t = setInterval(spawnFloater, 800);
+      floaterTimers.push(t);
+      // Slow down after 10s
+      setTimeout(() => {
+        clearInterval(t);
+        const t2 = setInterval(spawnFloater, 2500);
+        floaterTimers.push(t2);
+      }, 10000);
+    }
+
+    function clearFloaters() {
+      floaterTimers.forEach(clearInterval);
+      floaterTimers = [];
+      floatersEl.innerHTML = '';
+    }
+  </script>
+</body>
+</html>
